@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Konvel</title>
+<style>
+:root{--bg:#f3f1ff;--card:#fff;--ink:#1e1b4b;--line:#d9d4fb;--main:#5b3df5;--mark:#ffcf3f}
+:root[data-theme=dark]{--bg:#110f24;--card:#1d1a3a;--ink:#eeecff;--line:#37326b;--main:#8b75ff;--mark:#e0ac12}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--main);color:#fff}
+header b{font-size:1.5rem;flex:1}
+header button{background:none;border:0;color:#fff;padding:6px}
+main,dialog{max-width:640px;margin:auto;padding:16px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+button,textarea,input,select,.unggah{font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
+button,.unggah{cursor:pointer}button:disabled{opacity:.5}
+textarea,input[type=text],select{width:100%}textarea{min-height:170px}
+.utama{background:var(--main);color:#fff;border-color:var(--main)}
+.aktif{background:var(--mark);border-color:var(--mark);color:#1e1b4b}
+.baris{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.petak{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.petak button{text-align:left;min-height:72px;font-weight:700}
+.hero{background:var(--main);color:#fff;border-radius:20px;padding:20px;margin-bottom:16px}
+.hero h2{margin:0 0 8px;line-height:1.25}
+.kartu,details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0;overflow-wrap:anywhere}
+.kartu button{display:block;width:100%;text-align:left;margin-top:8px}
+.benar{outline:3px solid #16a34a}.salah{outline:3px solid #dc2626}
+progress{width:100%;accent-color:var(--main)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;border:0;font-size:.8rem}nav svg{display:block;margin:auto}
+nav button.pilih{color:var(--main);font-weight:700}
+dialog{border:0;border-radius:18px;background:var(--card);color:var(--ink);width:92%}
+[hidden]{display:none!important}
+</style></head><body>
+<header><b>Konvel</b>
+<button id="mode" aria-label="Ganti mode gelap/terang"><svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg></button>
+<button id="atur" aria-label="Pengaturan dan pemakaian"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button></header>
+<main>
+<section id="beranda">
+<div class="hero"><h2 id="sapa">Halo, mau belajar apa?</h2>Ubah materi jadi bahan belajar dari teks, PDF, atau foto.</div>
+<div class="petak" id="pintas"></div>
+<h3>Riwayat</h3><div id="riwayat"></div>
+</section>
+<section id="konvert" hidden>
+<div class="baris"><label class="unggah">Unggah PDF / foto<input id="berkas" type="file" accept="application/pdf,image/*" hidden></label></div>
+<textarea id="teks" placeholder="Atau tempel materi di sini"></textarea>
+<small id="hitung"></small>
+<div class="baris" id="menu"></div>
+<p id="status" role="status"></p>
+<div id="hasil"></div>
+<p><small>Materi dikirim ke AI Cloudflare untuk diproses. Jangan masukkan data pribadi.</small></p>
+</section>
+<section id="profil" hidden>
+<div class="kartu"><label>Nama panggilan<input id="nama" type="text" maxlength="30"></label><small>Tersimpan di HP ini saja.</small></div>
+<button id="atur2">Pengaturan dan pemakaian</button>
+<h3>FAQ</h3>
+<details><summary>Berkas apa yang bisa diunggah?</summary>PDF berisi teks (maksimal 30 halaman) dan foto tulisan cetak. Tulisan tangan sering salah terbaca.</details>
+<details><summary>Kenapa hasil bisa keliru?</summary>AI bisa salah. Cocokkan dengan materi asli.</details>
+<details><summary>Berapa batas pemakaian?</summary>Ada batas harian per jaringan. Lihat di Pengaturan.</details>
+<details><summary>Data saya disimpan di mana?</summary>Riwayat dan nama ada di browser ini. Materi dikirim ke AI saat diproses.</details>
+</section>
+</main>
+<dialog id="dlg"><h3>Pemakaian hari ini</h3><p id="pakai"></p><progress id="bar" max="10" value="0"></progress>
+<h3>Pengaturan</h3><label>Ukuran huruf<select id="huruf"><option value="100%">Normal</option><option value="115%">Besar</option></select></label>
+<div class="baris"><button id="hapus">Hapus riwayat</button><form method="dialog"><button class="utama">Tutup</button></form></div></dialog>
+<nav>
+<button data-h="konvert"><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Konvert</button>
+<button data-h="beranda"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v10h14V10"/></svg>Beranda</button>
+<button data-h="profil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg>Profil</button>
+</nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, isi, kelas) => { const e = document.createElement(tag); if (isi != null) e.textContent = isi; if (kelas) e.className = kelas; return e; };
+const simpan = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const ambil = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
+const jenisList = ['flashcard','rangkuman','ringkasan','slide','kuis'];
+const judul = j => j[0].toUpperCase() + j.slice(1);
+let riwayat = [];
+try { riwayat = JSON.parse(ambil('riwayat', '[]')); } catch {}
+
+function buka(h) {
+  for (const s of document.querySelectorAll('section')) s.hidden = s.id !== h;
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('pilih', b.dataset.h === h);
+  scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => buka(b.dataset.h));
+
+const tema = t => { document.documentElement.dataset.theme = t; simpan('tema', t); };
+tema(ambil('tema', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+$('mode').onclick = () => tema(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+$('huruf').value = document.documentElement.style.fontSize = ambil('huruf', '100%');
+$('huruf').onchange = () => { document.documentElement.style.fontSize = $('huruf').value; simpan('huruf', $('huruf').value); };
+
+async function aturan() {
+  $('dlg').showModal();
+  $('pakai').textContent = 'Memuat…';
+  try {
+    const d = await (await fetch('/api/generate')).json();
+    if (d.batas == null) throw 0;
+    $('pakai').textContent = d.pakai + ' dari ' + d.batas + ' kali';
+    $('bar').max = d.batas; $('bar').value = d.pakai;
+  } catch { $('pakai').textContent = 'Data pemakaian belum tersedia.'; }
+}
+$('atur').onclick = $('atur2').onclick = aturan;
+$('hapus').onclick = () => { riwayat = []; simpan('riwayat', '[]'); daftar(); $('hapus').textContent = 'Riwayat terhapus'; };
+
+const sapa = () => $('sapa').textContent = 'Halo' + ($('nama').value ? ', ' + $('nama').value : '') + ', mau belajar apa?';
+$('nama').value = ambil('nama', ''); sapa();
+$('nama').oninput = () => { simpan('nama', $('nama').value); sapa(); };
+
+const hitung = () => { simpan('materi', $('teks').value); $('hitung').textContent = $('teks').value.length + ' / 6000 karakter'; };
+$('teks').value = ambil('materi', ''); hitung();
+$('teks').oninput = hitung;
+
+$('berkas').onchange = async () => {
+  const f = $('berkas').files[0];
+  if (!f) return;
+  $('status').textContent = 'Membaca berkas…';
+  $('berkas').disabled = true;
+  try {
+    let teks = '';
+    if (f.type === 'application/pdf') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer(), isEvalSupported: false }).promise;
+      for (let n = 1; n <= Math.min(pdf.numPages, 30) && teks.length < 6000; n++) {
+        const isi = await (await pdf.getPage(n)).getTextContent();
+        teks += isi.items.map(i => i.str).join(' ') + '\n';
+      }
+    } else {
+      const w = await Tesseract.createWorker(['ind', 'eng']);
+      teks = (await w.recognize(f)).data.text;
+      await w.terminate();
+    }
+    teks = teks.trim();
+    if (!teks) throw 0;
+    $('teks').value = teks.slice(0, 6000); hitung();
+    $('status').textContent = (teks.length >= 6000 ? 'Hanya 6000 karakter pertama yang diambil. ' : '') + 'Periksa teksnya, lalu pilih hasil.';
+  } catch { $('status').textContent = 'Teks tidak terbaca. Untuk PDF hasil scan, unggah foto halamannya.'; }
+  $('berkas').disabled = false; $('berkas').value = '';
+};
+
+for (const jenis of jenisList) {
+  const b = el('button', judul(jenis));
+  b.onclick = () => buat(jenis, b);
+  $('menu').append(b);
+  const p = el('button', judul(jenis));
+  p.onclick = () => { buka('konvert'); [...$('menu').children].forEach(x => x.classList.toggle('aktif', x === b)); $('status').textContent = 'Masukkan materi, lalu tekan ' + judul(jenis) + '.'; };
+  $('pintas').append(p);
+}
+
+function daftar() {
+  $('riwayat').replaceChildren(...riwayat.map(r => {
+    const b = el('button', judul(r.jenis) + ': ' + r.cuplikan, 'kartu');
+    b.style.cssText = 'display:block;width:100%;text-align:left';
+    b.onclick = () => { buka('konvert'); $('hasil').replaceChildren(); $('status').textContent = 'Dari riwayat'; tampil(r.jenis, r.items); };
+    return b;
+  }));
+  if (!riwayat.length) $('riwayat').append(el('p', 'Belum ada. Hasil konversimu muncul di sini.'));
+}
+
+async function buat(jenis, tombol) {
+  const semua = [...$('menu').children];
+  semua.forEach(b => { b.disabled = true; b.classList.toggle('aktif', b === tombol); });
+  $('status').textContent = 'Sedang membuat…';
+  $('hasil').replaceChildren();
+  const teks = $('teks').value.slice(0, 6000);
+  try {
+    const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ teks, jenis }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    tampil(jenis, data.items);
+    riwayat = [{ jenis, cuplikan: teks.slice(0, 50), items: data.items }, ...riwayat].slice(0, 10);
+    simpan('riwayat', JSON.stringify(riwayat)); daftar();
+    $('status').textContent = 'Selesai. Cocokkan lagi dengan materi asli.';
+  } catch (e) {
+    $('hasil').replaceChildren();
+    $('status').textContent = e.message || 'Gagal. Coba lagi.';
+  }
+  semua.forEach(b => b.disabled = false);
+}
+
+function tampil(jenis, items) {
+  items.forEach((x, i) => {
+    const k = el('div', null, 'kartu');
+    if (jenis === 'flashcard') {
+      const b = el('button', 'Lihat jawaban');
+      b.onclick = () => b.textContent = x.belakang;
+      k.append(el('strong', x.depan), b);
+    } else if (jenis === 'kuis') {
+      const ket = el('p');
+      k.append(el('strong', (i + 1) + '. ' + x.soal));
+      x.opsi.forEach((o, n) => {
+        const b = el('button', o);
+        b.onclick = () => {
+          const benar = n === Number(x.jawaban);
+          b.className = benar ? 'benar' : 'salah';
+          ket.textContent = (benar ? 'Benar. ' : 'Belum tepat. ') + (benar ? x.alasan : '');
+        };
+        k.append(b);
+      });
+      k.append(ket);
+    } else if (jenis === 'ringkasan') {
+      k.append(el('p', x));
+    } else {
+      const ul = el('ul');
+      x.poin.forEach(p => ul.append(el('li', p)));
+      k.append(el('strong', (jenis === 'slide' ? 'Slide ' + (i + 1) + ': ' : '') + x.judul), ul);
+    }
+    $('hasil').append(k);
+  });
+}
+daftar(); buka('beranda');
+</script></body></html>
